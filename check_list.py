@@ -125,6 +125,35 @@ class BeyondCompare5(CheckUpdate):
         self.update_info("DOWNLOAD_LINK", fetch_url)
         self.update_info("BUILD_CHANGELOG", "%s/download/v5changelog" % self.BASE_URL)
 
+class NintendoTopics(CheckMultiUpdate):
+    fullname = "Nintendo Topics"
+    BASE_URL = "https://www.nintendo.com"
+
+    def do_check(self):
+        bs_obj = self.get_bs(self.request_url_text(self.BASE_URL+"/hk/topics"))
+        items = {}
+        for topic in bs_obj.select(".topics-listContent .ncmn-grid__col"):
+            title = topic.select_one(".ncmn-softUnit__name").text.strip()
+            items[title] = {
+                "href": topic.select_one("a")["href"],
+                "date": topic.select_one(".ncmn-softUnit__release").text.strip(),
+                "image": re.search(r"background-image:url\((.+)\)", topic.select_one(".ncmn-thumb")["style"]).group(1),
+            }
+        self.update_info("LATEST_VERSION", items)
+
+    @staticmethod
+    def messages_sort_func(item):
+        return int(re.sub(r"\D", "", item["date"]))
+
+    def send_message_single(self, title, item):
+        _send_photo(
+            item["image"],
+            "[%s](%s)\n%s\n\n#NintendoTopics" % (
+                title, self.BASE_URL+item["href"], item["date"],
+            ),
+            send_to=os.getenv("TG_BOT_MASTER", ""),
+        )
+
 class RaspberryPi4EepromStable(CheckUpdate):
     fullname = "Raspberry Pi4 bootloader EEPROM Stable"
     tags = ("RaspberryPi", "eeprom")
@@ -547,6 +576,7 @@ CHECK_LIST = (
     Linux510Y,
     GoogleClangPrebuilt,
     BeyondCompare5,
+    NintendoTopics,
     RaspberryPi4EepromStable,
     RaspberryPi4EepromBeta,
     RaspberryPiOS64,
