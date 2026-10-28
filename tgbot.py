@@ -6,7 +6,7 @@ import logging
 import os
 import threading
 from tempfile import mkstemp
-from typing import Final, ContextManager
+from typing import Final
 from functools import wraps
 from contextlib import contextmanager
 
@@ -74,7 +74,7 @@ def retry_send_messages():
             )
 
 @contextmanager
-def _mkstemp(*args, **kwargs) -> ContextManager:
+def _mkstemp(*args, **kwargs):
     _temp_fd, _temp_path = mkstemp(*args, **kwargs)
     try:
         yield _temp_fd, _temp_path

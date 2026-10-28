@@ -199,8 +199,8 @@ class PhoronixLinuxKernelNews(CheckMultiUpdate):
         bs_obj = self.get_bs(self.request_url_text(
             self.BASE_URL+"/linux/Linux+Kernel", headers={"user-agent": CHROME_UA},
         ))
-        articles = bs_obj.select("#main > article")
-        if not articles:
+
+        if not (articles := bs_obj.select("#main > article")):
             print_and_log("%s: No articles found!" % self.name, level=logging.WARNING)
             return
         articles_info = {}
@@ -244,8 +244,8 @@ class RaspberrypiNXEZ(CheckMultiUpdate):
         bs_obj = self.get_bs(self.request_url_text(
             "https://shumeipai.nxez.com/", headers={"user-agent": CHROME_UA}, proxies=None,
         ))
-        articles = bs_obj.select("#main-content > article")
-        if not articles:
+
+        if not (articles := bs_obj.select("#main-content > article")):
             print_and_log("%s: No articles found!" % self.name, level=logging.WARNING)
             return
         articles_info = {}
@@ -304,8 +304,7 @@ class Switch520(CheckMultiUpdate):
         except req_exceptions.RequestException:
             time.sleep(2)
             bs_obj = self.get_bs(self.request_url_text(req_url, headers={"user-agent": CHROME_UA}, proxies=None))
-        articles = bs_obj.select("article")
-        if not articles:
+        if not (articles := bs_obj.select("article")):
             print_and_log("%s: No articles found!" % self.name, level=logging.WARNING)
             return
         articles_info = {}

@@ -266,7 +266,8 @@ class CheckUpdate:
     def write_to_database(self):
         """ 将CheckUpdate实例的info_dic数据写入数据库 """
         with DatabaseSession() as session:
-            if (saved_data := session.query(Saved).filter_by(ID=self.name).one_or_none()) is None:
+            saved_data = session.query(Saved).filter_by(ID=self.name).one_or_none()
+            if saved_data is None:
                 new_data = Saved(
                     ID=self.name,
                     FULL_NAME=self.fullname,
@@ -485,8 +486,7 @@ class SfCheck(CheckUpdate):
             self.request_url_text(url, params={"path": "/"+self.sub_path}),
             features="xml",
         )
-        builds = list(bs_obj.select("item"))
-        if not builds:
+        if not (builds := list(bs_obj.select("item"))):
             print_and_log("%s: No builds found!" % self.name, level=logging.WARNING)
             return
         builds.sort(key=lambda x: self.date_transform(x.pubDate.get_text()), reverse=True)
@@ -502,7 +502,8 @@ class SfCheck(CheckUpdate):
                 self.update_info("BUILD_DATE", build.pubDate.get_text())
                 self.update_info("FILE_MD5", build.find("media:hash", {"algo": "md5"}).get_text())
                 self.update_info("FILE_SIZE", self.get_human_readable_file_size(file_size, decimal_system=True))
-                break
+                return
+        print_and_log("%s: No builds found after filtering." % self.name, level=logging.WARNING)
 
 class SfProjectCheck(SfCheck):
     developer: ClassVar[str]
@@ -532,12 +533,10 @@ class PlingCheck(CheckUpdate):
 
     def do_check(self):
         url = "https://www.pling.com/p/%s/loadFiles" % self.p_id
-        json_dic_files = json.loads(self.request_url_text(url)).get("files")
-        if not json_dic_files:
+        if not (json_dic_files := json.loads(self.request_url_text(url)).get("files")):
             print_and_log("%s: No files found!" % self.name, level=logging.WARNING)
             return
-        json_dic_filtered_files = [f for f in json_dic_files if self.filter_rule(f)]
-        if not json_dic_filtered_files:
+        if not (json_dic_filtered_files := list(filter(self.filter_rule, json_dic_files))):
             print_and_log("%s: No files found after filtering." % self.name, level=logging.WARNING)
             return
         latest_build = json_dic_filtered_files[-1]
@@ -711,7 +710,7 @@ class GithubActionsArtifacts(CheckMultiUpdate):
                     "head_sha",       # Commit hash
                     "path",           # Workflow file path
                     "display_title",  # Commit title
-                    "artifacts_url",  # Artifacts url (REST, used in after_check)
+                    "artifacts_url",  # Artifacts url (REST, used in send_message_single)
                     "url",            # Self url (REST)
                     "html_url",       # Html url
                     "created_at",     # Creation time
@@ -745,7 +744,7 @@ class GithubActionsArtifacts(CheckMultiUpdate):
             '<b>Workflow:</b> <a href="https://github.com/%s/tree/%s/%s">%s</a>' % (
                 self.repository_url, item["head_sha"], item["path"], item["path"],
             ),
-            "<b>Cost time:</b> <code>%sm %ss</code>" % (cost_time // 60, cost_time % 60),
+            "<b>Cost time:</b> <code>%dm %ds</code>" % (cost_time // 60, cost_time % 60),
             "<b>Summary:</b> %s" % item["html_url"],
         ]
         if artifacts := artifacts_json.get("artifacts", []):

@@ -77,8 +77,7 @@ def check_one(cls: typing.Union[type, str], disable_pagecache: bool = False) -> 
     """
     if isinstance(cls, str):
         cls_str = cls
-        cls = {cls_.__name__: cls_ for cls_ in CHECK_LIST}.get(cls_str)
-        if not cls:
+        if not (cls := {cls_.__name__: cls_ for cls_ in CHECK_LIST}.get(cls_str)):
             raise Exception("Can not found '%s' from CHECK_LIST!" % cls_str)
     elif isinstance(cls, type):
         if not issubclass(cls, CheckUpdate):
@@ -107,28 +106,27 @@ def check_one(cls: typing.Union[type, str], disable_pagecache: bool = False) -> 
     except Exception as exc:
         _handle_do_check_exception(exc)
         return False, cls_obj
-    else:
-        if FORCE_UPDATE or cls_obj.is_updated():
-            if isinstance(cls_obj, CheckMultiUpdate):
-                latest_version_string = "..."
-            else:
-                latest_version_string = cls_obj.info_dic["LATEST_VERSION"]
-            print_and_log(
-                "%s has update: %s" % (cls_obj.fullname, latest_version_string),
-                custom_prefix=">",
-            )
-            try:
-                cls_obj.after_check()
-            except:
-                record_exceptions("%s: Something wrong when running after_check!" % cls_obj.fullname)
-            cls_obj.write_to_database()
-            if ENABLE_SENDMESSAGE:
-                cls_obj.send_message()
+    if FORCE_UPDATE or cls_obj.is_updated():
+        if isinstance(cls_obj, CheckMultiUpdate):
+            latest_version_string = "..."
         else:
-            print("- %s no update" % cls_obj.fullname)
-            if not LESS_LOG:
-                write_log_info("%s no update" % cls_obj.fullname)
-        return True, cls_obj
+            latest_version_string = cls_obj.info_dic["LATEST_VERSION"]
+        print_and_log(
+            "%s has update: %s" % (cls_obj.fullname, latest_version_string),
+            custom_prefix=">",
+        )
+        try:
+            cls_obj.after_check()
+        except:
+            record_exceptions("%s: Something wrong when running after_check!" % cls_obj.fullname)
+        cls_obj.write_to_database()
+        if ENABLE_SENDMESSAGE:
+            cls_obj.send_message()
+    else:
+        print("- %s no update" % cls_obj.fullname)
+        if not LESS_LOG:
+            write_log_info("%s no update" % cls_obj.fullname)
+    return True, cls_obj
 
 def single_thread_check(check_list: typing.Sequence[type]) -> Tuple[list, bool]:
     # 单线程模式下连续检查失败5项则判定为网络异常, 并提前终止
