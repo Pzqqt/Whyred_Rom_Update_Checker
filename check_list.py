@@ -22,6 +22,7 @@ class Linux510Y(CheckUpdate):
     fullname = "Linux Kernel stable v5.10.y"
     tags = ("Linux", "Kernel")
     re_pattern = r'5\.10\.(\d+)'
+    _skip = True  # EOL
 
     def do_check(self):
         url = "https://www.kernel.org"
@@ -373,6 +374,7 @@ class Switch520(CheckMultiUpdate):
 
 class AckAndroid12510LTS(CheckUpdate):
     fullname = "android12-5.10-lts"
+    _skip = True  # EOL
 
     def do_check(self):
         json_text = self.request_url_text(
